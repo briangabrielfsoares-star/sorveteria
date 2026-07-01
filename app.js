@@ -1,0 +1,27 @@
+const WHATSAPP = '5531972354299';
+const products = [
+  {id:1,name:'Açaí Tradicional 300ml',cat:'acai',price:14.9,img:'🍇',desc:'Açaí cremoso com banana, granola e leite condensado.'},
+  {id:2,name:'Açaí Power 500ml',cat:'acai',price:22.9,img:'💪',desc:'Açaí, whey opcional, banana, morango, granola e mel.'},
+  {id:3,name:'Açaí Supremo 700ml',cat:'acai',price:31.9,img:'🏆',desc:'Camadas de açaí, creme de ninho, morango, paçoca e Nutella.'},
+  {id:4,name:'Barca de Açaí',cat:'acai',price:49.9,img:'🛶',desc:'Barca compartilhável com frutas, cremes e toppings premium.'},
+  {id:5,name:'Sorvete 2 Bolas',cat:'sorvete',price:12.9,img:'🍨',desc:'Escolha seus sabores favoritos com calda e confeitos.'},
+  {id:6,name:'Milk-shake Especial',cat:'bebidas',price:18.9,img:'🥤',desc:'Milk-shake cremoso de chocolate, morango, ninho ou Ovomaltine.'},
+  {id:7,name:'Combo Família',cat:'combos',price:69.9,img:'👨‍👩‍👧‍👦',desc:'4 açaís 300ml + 4 toppings + entrega facilitada.'},
+  {id:8,name:'Copo Kids',cat:'sorvete',price:9.9,img:'🧁',desc:'Porção infantil com sorvete, confete e calda.'},
+  {id:9,name:'Creme de Cupuaçu',cat:'cremes',price:17.9,img:'🍯',desc:'Creme de cupuaçu com granola, banana e leite em pó.'}
+];
+let cart = JSON.parse(localStorage.getItem('acaiCart')||'[]');
+const money = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function save(){localStorage.setItem('acaiCart',JSON.stringify(cart)); updateCart();}
+function addToCart(id){const p=products.find(x=>x.id===id); const item=cart.find(x=>x.id===id); if(item)item.qty++; else cart.push({...p,qty:1}); save(); document.querySelector('.cart')?.classList.add('open');}
+function removeFromCart(id){cart=cart.filter(x=>x.id!==id);save();}
+function changeQty(id,delta){const item=cart.find(x=>x.id===id); if(!item)return; item.qty+=delta; if(item.qty<=0)removeFromCart(id); else save();}
+function updateCart(){const count=cart.reduce((s,i)=>s+i.qty,0); const total=cart.reduce((s,i)=>s+i.price*i.qty,0); document.querySelectorAll('[data-cart-count]').forEach(e=>e.textContent=count); document.querySelectorAll('[data-cart-total]').forEach(e=>e.textContent=money(total)); const box=document.querySelector('#cartItems'); if(box){box.innerHTML=cart.length?cart.map(i=>`<div class="cart-item"><div><b>${i.name}</b><div class="mini">${money(i.price)} x ${i.qty}</div><button onclick="changeQty(${i.id},-1)">−</button> <button onclick="changeQty(${i.id},1)">+</button></div><button onclick="removeFromCart(${i.id})">Remover</button></div>`).join(''):'<p class="mini">Seu carrinho está vazio.</p>';}}
+function renderProducts(filter='todos'){const el=document.querySelector('#productsGrid'); if(!el)return; const list=filter==='todos'?products:products.filter(p=>p.cat===filter); el.innerHTML=list.map(p=>`<article class="card"><div class="product-img">${p.img}</div><span class="tag">${p.cat}</span><h3>${p.name}</h3><p>${p.desc}</p><div class="row"><span class="price">${money(p.price)}</span><button class="btn pink" onclick="addToCart(${p.id})">Adicionar</button></div></article>`).join('');}
+function checkout(){if(!cart.length){alert('Adicione algum produto primeiro.');return;} const total=cart.reduce((s,i)=>s+i.price*i.qty,0); const items=cart.map(i=>`• ${i.qty}x ${i.name} - ${money(i.price*i.qty)}`).join('%0A'); const msg=`Olá! Vim pelo site da sorveteria e quero fazer um pedido:%0A%0A${items}%0A%0ATotal: ${money(total)}%0A%0ANome:%0AEndereço:%0AForma de pagamento:`; window.open(`https://wa.me/${WHATSAPP}?text=${msg}`,'_blank');}
+function quickWhatsApp(){window.open(`https://wa.me/${WHATSAPP}?text=Olá! Vim pelo site e quero fazer um pedido de açaí/sorvete.`,'_blank')}
+function toggleCart(){document.querySelector('.cart')?.classList.toggle('open')}
+function mountPreview(){const size=document.querySelector('#mountSize')?.value||'500ml'; const cream=document.querySelector('#mountCream')?.value||'Açaí'; const tops=[...document.querySelectorAll('[name="tops"]:checked')].map(x=>x.value); const total=(size==='300ml'?14.9:size==='500ml'?21.9:29.9)+(tops.length*2.5); const prev=document.querySelector('#mountPreview'); if(prev){prev.innerHTML=`<div class="product-img">🍇</div><h3>${cream} ${size}</h3><p>${tops.length?tops.join(', '):'Escolha seus adicionais favoritos.'}</p><div class="price">${money(total)}</div>`} }
+function sendMount(){const size=document.querySelector('#mountSize')?.value; const cream=document.querySelector('#mountCream')?.value; const tops=[...document.querySelectorAll('[name="tops"]:checked')].map(x=>x.value); const msg=`Olá! Quero montar um copo:%0A• Tamanho: ${size}%0A• Creme: ${cream}%0A• Adicionais: ${tops.join(', ')||'sem adicionais'}%0A%0APode me confirmar o valor?`; window.open(`https://wa.me/${WHATSAPP}?text=${msg}`,'_blank')}
+function adminAdd(e){e.preventDefault(); const name=document.querySelector('#adminName').value; const price=document.querySelector('#adminPrice').value; const tbody=document.querySelector('#adminTable tbody'); tbody.insertAdjacentHTML('beforeend',`<tr><td>${name}</td><td>Demo</td><td>R$ ${price}</td><td><button onclick="this.closest('tr').remove()">Excluir</button></td></tr>`); e.target.reset();}
+document.addEventListener('DOMContentLoaded',()=>{renderProducts();updateCart();mountPreview();document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>renderProducts(b.dataset.filter));document.querySelectorAll('#mountSize,#mountCream,[name="tops"]').forEach(el=>el.addEventListener('change',mountPreview));});
